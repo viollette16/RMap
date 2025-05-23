@@ -4,23 +4,24 @@
     <head>
  
         <title>SIGMAP</title>
-
+        <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+        <style>
+            body { margin: 0; padding: 0; }
+            #map { height: 100vh; width: 100vw; }
+        </style>
     </head>
 
 <body>
-<iframe allow="geolocation" sandbox"" src="https://data.rennesmetropole.fr/map/embed/33722/?&static=false&scrollWheelZoom=true"
-        style="
-    position: fixed;
-    top: 0px;
-    bottom: 0px;
-    right: 0px;
-    width: 100%;
-    border: none;
-    margin: 0;
-    padding: 0;
-    overflow: hidden;
-    z-index: 999999;
-    height: 100%;
-    transform: scale(2);
-        "></iframe>
+    <div id="map"></div>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script>
+        var map = L.map('map').setView([48.11, -1.67], 13);
+
+        L.tileLayer.wms('https://ows.terrestris.de/osm/service?', {
+            layers: 'OSM-WMS',
+            format: 'image/png',
+            transparent: true,
+            attribution: "&copy; <a href='https://www.openstreetmap.org/copyright'>OpenStreetMap</a> contributors"
+        }).addTo(map);
+    </script>
 </body>
