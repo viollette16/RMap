@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>SIGMAP — Canevas géodésique de Rennes Métropole</title>
   <meta name="description" content="Stations du canevas géodésique et repères de nivellement de Rennes Métropole : recherche, localisation, coordonnées CC48 et fiches signalétiques.">
-  <meta name="theme-color" content="#0f172a">
+  <meta name="theme-color" content="#052e2e">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-180.png">
@@ -14,6 +14,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="SIGMAP">
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@6.22.0/dist/maplibre-gl.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap">
   <link rel="stylesheet" href="style.css">
   <script type="module" src="app.js"></script>
 </head>
@@ -24,20 +26,18 @@
     <button id="handle" class="handle" aria-label="Agrandir ou réduire le panneau"><span></span></button>
 
     <header class="brand">
-      <div class="logo" aria-hidden="true">
-        <svg viewBox="0 0 32 32"><path d="M16 3 29 26H3Z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><circle cx="16" cy="18" r="3.2" fill="currentColor"/></svg>
-      </div>
-      <div>
-        <h1>SIGMAP</h1>
-        <p>Canevas géodésique · Rennes Métropole</p>
-      </div>
+      <span class="logo" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linejoin="round"><path d="M14 48 32 14 52 46Z"/><circle cx="14" cy="48" r="6" fill="#fff"/><circle cx="52" cy="46" r="6" fill="#fff"/><circle cx="32" cy="14" r="8" fill="currentColor"/></svg></span>
+      <span class="wordmark">sigmap</span>
+      <span class="tagline">Canevas géodésique</span>
     </header>
 
     <div class="search">
-      <svg class="search-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
-      <input id="q" type="search" inputmode="search" autocomplete="off" spellcheck="false"
-             placeholder="N° de point ou adresse">
-      <button id="q-clear" class="icon-btn" hidden aria-label="Effacer">×</button>
+      <label for="q" class="sr-only">Rechercher un point</label>
+      <input id="q" type="search" inputmode="search" autocomplete="off" spellcheck="false" placeholder="N° de point ou adresse">
+      <button id="q-clear" class="search-btn" data-mode="search" aria-label="Rechercher">
+        <svg class="i-search" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+        <svg class="i-clear" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
     </div>
 
     <div class="filters" role="group" aria-label="Points affichés">
@@ -48,7 +48,7 @@
     <div id="content" class="content">
       <section id="home">
         <button id="locate-list" class="wide-btn">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" class="fill"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
           Points autour de moi
         </button>
         <p class="credits">
@@ -70,7 +70,7 @@
       <button id="zoom-out" class="tool" aria-label="Dézoomer">−</button>
     </div>
     <button id="locate" class="tool" aria-label="Me localiser">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 21 3l-8 18-2-8Z"/></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" class="fill"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
     </button>
     <div class="basemap">
       <button id="bm-toggle" class="tool" aria-label="Fond de plan" aria-expanded="false">

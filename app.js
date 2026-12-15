@@ -149,19 +149,19 @@ map.on('load', () => {
 
   const radius = (base) => ['interpolate', ['linear'], ['zoom'], MIN_POINTS_ZOOM, base * 0.45, 16, base * 0.7, 19, base * 0.9];
 
-  map.addLayer({ id: 'me-halo', type: 'circle', source: 'me', paint: { 'circle-radius': 22, 'circle-color': '#2563eb', 'circle-opacity': 0.15 } });
-  map.addLayer({ id: 'me', type: 'circle', source: 'me', paint: { 'circle-radius': 7, 'circle-color': '#2563eb', 'circle-stroke-width': 3, 'circle-stroke-color': '#fff' } });
+  map.addLayer({ id: 'me-halo', type: 'circle', source: 'me', paint: { 'circle-radius': 22, 'circle-color': '#052e2e', 'circle-opacity': 0.12 } });
+  map.addLayer({ id: 'me', type: 'circle', source: 'me', paint: { 'circle-radius': 7, 'circle-color': '#1a73e8', 'circle-stroke-width': 3, 'circle-stroke-color': '#fff' } });
 
   map.addLayer({
     id: 'stations', type: 'circle', source: 'pts', minzoom: MIN_POINTS_ZOOM, filter: ['==', ['get', 't'], 'S'],
     paint: {
-      'circle-radius': radius(8), 'circle-color': '#2563eb',
+      'circle-radius': radius(8), 'circle-color': '#052e2e',
       'circle-stroke-color': '#fff', 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], MIN_POINTS_ZOOM, 1, 16, 1.5],
       'circle-opacity': 0.9,
     },
   });
   // Les repères sont dessinés en triangle pour les distinguer des stations d'un coup d'œil.
-  map.addImage('tri', triangle('#ea580c'), { pixelRatio: 2 });
+  map.addImage('tri', triangle('#f2b705'), { pixelRatio: 2 });
   map.addLayer({
     id: 'reperes', type: 'symbol', source: 'pts', minzoom: MIN_POINTS_ZOOM, filter: ['==', ['get', 't'], 'R'],
     layout: {
@@ -169,8 +169,8 @@ map.on('load', () => {
       'icon-size': ['interpolate', ['linear'], ['zoom'], MIN_POINTS_ZOOM, 0.4, 16, 0.6, 19, 0.75],
     },
   });
-  map.addLayer({ id: 'sel-halo', type: 'circle', source: 'sel', paint: { 'circle-radius': 22, 'circle-color': ['match', ['get', 't'], 'R', '#ea580c', '#2563eb'], 'circle-opacity': 0.22 } });
-  map.addLayer({ id: 'sel', type: 'circle', source: 'sel', paint: { 'circle-radius': 9, 'circle-color': ['match', ['get', 't'], 'R', '#ea580c', '#2563eb'], 'circle-stroke-width': 3.5, 'circle-stroke-color': '#fff' } });
+  map.addLayer({ id: 'sel-halo', type: 'circle', source: 'sel', paint: { 'circle-radius': 22, 'circle-color': '#052e2e', 'circle-opacity': 0.18 } });
+  map.addLayer({ id: 'sel', type: 'circle', source: 'sel', paint: { 'circle-radius': 9, 'circle-color': ['match', ['get', 't'], 'R', '#f2b705', '#052e2e'], 'circle-stroke-width': 3.5, 'circle-stroke-color': '#fff' } });
 
   for (const id of ['stations', 'reperes']) {
     map.on('mouseenter', id, (e) => {
@@ -213,7 +213,7 @@ function triangle(color) {
   c.width = c.height = size;
   const g = c.getContext('2d');
   g.beginPath(); g.moveTo(size / 2, 4); g.lineTo(size - 4, size - 6); g.lineTo(4, size - 6); g.closePath();
-  g.fillStyle = color; g.strokeStyle = '#fff'; g.lineWidth = 4; g.lineJoin = 'round';
+  g.fillStyle = color; g.strokeStyle = '#1a1a1d'; g.lineWidth = 3.5; g.lineJoin = 'round';
   g.fill(); g.stroke();
   return g.getImageData(0, 0, size, size);
 }
@@ -314,14 +314,13 @@ function renderDetail(p) {
 
   let html = `
         <div class="card-head">
-      <div class="badge-ico ${kind}"><span class="mk mk-${kind}" style="transform:scale(1.6)"></span></div>
-      <div class="card-title"><div class="kind ${kind}">${LABEL[p.t]}</div><h2>${p.n}</h2></div>
-      <button class="icon-btn close" data-act="close" aria-label="Fermer la fiche">×</button>
+      <div class="card-title"><div class="kind"><span class="mk mk-${kind}"></span>${LABEL[p.t]}</div><h2>${p.n}</h2></div>
+      <button class="close" data-act="close" aria-label="Fermer la fiche"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
-    <div class="grid">
+    <div class="rows">
       ${field('X CC48', fmtCoord(p.x), { raw: raw(p.x), unit: ' m' })}
       ${field('Y CC48', fmtCoord(p.y), { raw: raw(p.y), unit: ' m' })}
-      ${field('Z (altitude)', fmtCoord(p.z), { raw: raw(p.z), unit: ' m', full: true })}
+      ${field('Altitude', fmtCoord(p.z), { raw: raw(p.z), unit: ' m', full: true })}
       ${p.adr ? field('Adresse', p.adr, { full: true, text: true }) : ''}
       ${p.sup ? field('Support / complément', p.sup, { full: true, text: true }) : ''}
     </div>
@@ -475,7 +474,8 @@ function itemHtml(p, dist) {
 
 function search(q) {
   q = q.trim();
-  $('#q-clear').hidden = !q;
+  $('#q-clear').dataset.mode = q ? 'clear' : 'search';
+  $('#q-clear').setAttribute('aria-label', q ? 'Effacer la recherche' : 'Rechercher');
   if (!q) { state.lastList = null; show('home'); return; }
   const digits = q.replace(/^[sr]\s*/i, '').replace(/[\s.]/g, '');
   let hits;
@@ -596,7 +596,10 @@ $('#q').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') { const first = $('#results .item'); if (first) first.click(); }
   if (e.key === 'Escape') { e.target.value = ''; search(''); }
 });
-$('#q-clear').addEventListener('click', () => { $('#q').value = ''; search(''); $('#q').focus(); });
+$('#q-clear').addEventListener('click', () => {
+  if ($('#q-clear').dataset.mode === 'clear') { $('#q').value = ''; search(''); }
+  $('#q').focus();
+});
 
 for (const [id, t] of [['#f-s', 'S'], ['#f-r', 'R']]) {
   $(id).addEventListener('change', (e) => {
@@ -730,3 +733,6 @@ window.addEventListener('hashchange', openFromHash);
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
+
+// position initiale de la feuille du bas, sans attendre la carte
+requestAnimationFrame(applySheet);
