@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>SIGMAP — Canevas géodésique de Rennes Métropole</title>
+  <meta name="description" content="Stations du canevas géodésique et repères de nivellement de Rennes Métropole : recherche, localisation, coordonnées CC48 et fiches signalétiques.">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="SIGMAP">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@6.22.0/dist/maplibre-gl.css">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <div id="map" aria-label="Carte"></div>
+
+  <aside id="panel" class="panel" data-state="peek">
+    <button id="handle" class="handle" aria-label="Agrandir ou réduire le panneau"><span></span></button>
+
+    <header class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 32 32"><path d="M16 3 29 26H3Z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><circle cx="16" cy="18" r="3.2" fill="currentColor"/></svg>
+      </div>
+      <div>
+        <h1>SIGMAP</h1>
+        <p>Canevas géodésique · Rennes Métropole</p>
+      </div>
+    </header>
+
+    <div class="search">
+      <svg class="search-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <input id="q" type="search" inputmode="search" autocomplete="off" spellcheck="false"
+             placeholder="N° de point ou adresse">
+      <button id="q-clear" class="icon-btn" hidden aria-label="Effacer">×</button>
+    </div>
+
+    <div class="filters" role="group" aria-label="Points affichés">
+      <label class="chip"><input type="checkbox" id="f-s" checked><span class="mk mk-s"></span>Stations <b id="c-s">…</b></label>
+      <label class="chip"><input type="checkbox" id="f-r" checked><span class="mk mk-r"></span>Repères <b id="c-r">…</b></label>
+    </div>
+
+    <div id="content" class="content">
+      <section id="home">
+        <button id="locate-list" class="wide-btn">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/></svg>
+          Points autour de moi
+        </button>
+        <p class="hint">Touchez un point sur la carte, ou cherchez son numéro (indice). Les données sont gardées sur l'appareil et restent consultables hors connexion.</p>
+      </section>
+      <section id="results" hidden></section>
+      <section id="detail" hidden></section>
+    </div>
+
+    <footer class="panel-foot">
+      <span id="status">Chargement des données…</span>
+      <button id="refresh" class="link-btn" hidden>Actualiser</button>
+    </footer>
+  </aside>
+
+  <div class="map-tools">
+    <div class="tool-group zoom-group">
+      <button id="zoom-in" class="tool" aria-label="Zoomer">+</button>
+      <button id="zoom-out" class="tool" aria-label="Dézoomer">−</button>
+    </div>
+    <button id="locate" class="tool" aria-label="Me localiser">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 21 3l-8 18-2-8Z"/></svg>
+    </button>
+    <div class="basemap">
+      <button id="bm-toggle" class="tool" aria-label="Fond de plan" aria-expanded="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5Z"/><path d="m3 13 9 5 9-5"/></svg>
+      </button>
+      <div id="bm-menu" class="bm-menu" hidden>
+        <p class="bm-title">Fond de plan</p>
+        <div class="seg" role="radiogroup">
+          <button data-bm="plan" class="on" role="radio" aria-checked="true">Plan</button>
+          <button data-bm="ortho" role="radio" aria-checked="false">Orthophoto</button>
+        </div>
+        <label class="slider" id="ortho-opacity-wrap" hidden>
+          <span>Opacité de l'ortho</span>
+          <input id="ortho-opacity" type="range" min="10" max="100" value="100">
+        </label>
+        <p class="bm-src">Plan de ville et orthophotographie 2025 © Rennes Métropole</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="viewer" class="viewer" hidden role="dialog" aria-modal="true" aria-label="Fiche signalétique">
+    <header>
+      <button id="viewer-close" class="icon-btn" aria-label="Fermer">
+        <svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg>
+      </button>
+      <strong id="viewer-title">Fiche</strong>
+      <div class="viewer-actions">
+        <button id="viewer-out" class="icon-btn" aria-label="Dézoomer">−</button>
+        <span id="viewer-zoom">100 %</span>
+        <button id="viewer-in" class="icon-btn" aria-label="Zoomer">+</button>
+        <button id="viewer-dl" class="icon-btn" aria-label="Télécharger la fiche">
+          <svg viewBox="0 0 24 24"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg>
+        </button>
+      </div>
+    </header>
+    <div id="viewer-pages" class="viewer-pages"></div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

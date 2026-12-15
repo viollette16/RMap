@@ -1,0 +1,8 @@
+# Site statique : aucune commande de build, Netlify publie le dossier tel quel.
+[build]
+  publish = "."
+
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
