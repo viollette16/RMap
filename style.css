@@ -133,7 +133,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .fiche-status .pill { width: 10px; height: 10px; border-radius: 50%; background: var(--ink-3); flex: none; }
 .fiche-status.checking .pill { animation: pulse 1s infinite ease-in-out; }
 .fiche-status.ok .pill { background: var(--ok); }
-.fiche-status.ko .pill { background: var(--ko); }
+.fiche-status.ko .pill { background: var(--ink-3); }
 .fiche-status.unknown .pill { background: #f59e0b; }
 .fiche p { margin: 6px 0 0; font-size: 13px; color: var(--ink-2); }
 .fiche .actions { margin-top: 12px; }

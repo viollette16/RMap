@@ -361,8 +361,8 @@ async function checkFiche(p) {
         <button class="btn" data-act="download" data-url="${esc(url)}" data-name="${name}"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg> Télécharger</button>
       </div>`;
   } else if (status === 'ko') {
-    box.innerHTML = `<div class="fiche-status ko"><span class="pill"></span>Fiche ${name} introuvable</div>
-      <p>Le lien publié par Rennes Métropole ne renvoie vers aucun document (erreur 404).</p>`;
+    box.innerHTML = `<div class="fiche-status ko"><span class="pill"></span>Pas de fiche signalétique</div>
+      <p>Aucune fiche PDF n'est disponible pour cette station.</p>`;
   } else {
     box.innerHTML = `<div class="fiche-status unknown"><span class="pill"></span>Fiche ${name} non vérifiée</div>
       <p>Pas de connexion pour vérifier que la fiche existe.</p>
