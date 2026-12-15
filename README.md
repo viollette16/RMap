@@ -28,3 +28,9 @@ Pour tester en local, servir le dossier en HTTP (les modules JavaScript ne fonct
 ```
 python -m http.server 8080
 ```
+
+## Surprises de calendrier
+
+`festif.js` change l'apparence des points certains jours, sans toucher à la sélection ni à la distinction station / repère :
+1er avril (œufs), 14 juillet (bleu-blanc-rouge), 31 octobre (citrouilles et repères violets), 24 au 31 décembre (cadeaux, sapins et neige pendant 10 s, coupée si l'appareil demande moins d'animations).
+Aperçu à toute date : `?fete=paques`, `?fete=juillet`, `?fete=halloween` ou `?fete=noel`.

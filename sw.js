@@ -1,9 +1,9 @@
 // Service worker : l'appli s'ouvre hors connexion, et les tuiles déjà vues restent disponibles sur le terrain.
-const SHELL = 'sigmap-shell-v5';
+const SHELL = 'sigmap-shell-v6';
 const TILES = 'sigmap-tiles-v1';
 const MAX_TILES = 3000;
 const SHELL_FILES = [
-  './', 'index.html', 'style.css', 'app.js', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest',
+  './', 'index.html', 'style.css', 'app.js', 'festif.js', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest',
   'https://unpkg.com/maplibre-gl@6.22.0/dist/maplibre-gl.mjs',
   'https://unpkg.com/maplibre-gl@6.22.0/dist/maplibre-gl.css',
   'https://unpkg.com/pdfjs-dist@6.5.438/build/pdf.min.mjs',

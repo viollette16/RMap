@@ -8,7 +8,7 @@
   --soft: #f3f3f5;                /* fond neutre */
   --accent: #052e2e;
   --accent-soft: #e6eeee;
-  --repere: #f2b705;
+  --repere: #ffffff;
   --ok: #0f7b5f;
   --radius: 6px;
   --font: "DM Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
@@ -58,10 +58,9 @@ svg .fill { fill: currentColor; stroke: none; }
 .chip input { position: absolute; opacity: 0; pointer-events: none; }
 .chip b { font-weight: 400; opacity: .75; font-variant-numeric: tabular-nums; }
 .chip .mk-s { background: #fff; box-shadow: none; }
-.chip .mk-r { border-bottom-color: var(--repere); }
 .chip:has(input:not(:checked)) { background: #fff; color: var(--ink-2); border-color: var(--line); }
 .chip:has(input:not(:checked)) .mk-s { background: transparent; box-shadow: inset 0 0 0 1.5px var(--ink); }
-.chip:has(input:not(:checked)) .mk-r { border-bottom-color: #c9c9cc; }
+.chip:has(input:not(:checked)) .mk-r { opacity: .45; }
 .chip:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .content { flex: 1; overflow-y: auto; overscroll-behavior: contain; border-top: 1px solid var(--rule); }
@@ -93,7 +92,7 @@ svg .fill { fill: currentColor; stroke: none; }
 .mk { display: inline-block; flex: none; }
 .mk-s { width: 13px; height: 13px; border-radius: 50%; background: var(--accent); }
 .mk-r { width: 0; height: 0; border-left: 7.5px solid transparent; border-right: 7.5px solid transparent; border-bottom: 13px solid var(--repere);
-  filter: drop-shadow(0 0 .6px var(--ink)) drop-shadow(0 0 .6px var(--ink)); }
+  filter: drop-shadow(0 0 .8px var(--ink)) drop-shadow(0 0 .8px var(--ink)) drop-shadow(0 0 .5px var(--ink)); }
 
 /* ---------- Fiche d'un point ---------- */
 .card-head { display: flex; align-items: flex-start; gap: 12px; margin: 0 0 8px; }
@@ -116,6 +115,14 @@ svg .fill { fill: currentColor; stroke: none; }
 .field.copyable:hover { background: var(--soft); }
 .field.copyable:active, .field.copied { background: var(--accent-soft); }
 .field.copied .cp { color: var(--accent); }
+/* Repère de nivellement : l'altitude d'abord, les coordonnées en plus petit dessous. */
+.field.hero { min-height: 76px; }
+.field.hero .lbl { font-size: 14px; font-weight: 500; color: var(--ink); }
+.field.hero .val { font-size: 30px; letter-spacing: -.01em; }
+.field.hero .val small { font-size: 15px; }
+.field.minor { min-height: 44px; padding: 4px 0; }
+.field.minor .val { font-size: 15px; font-weight: 400; color: var(--ink-2); }
+.field.minor .cp svg { width: 16px; height: 16px; }
 
 .actions { display: flex; gap: 8px; margin-top: 12px; }
 .btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 12px;
@@ -130,7 +137,7 @@ svg .fill { fill: currentColor; stroke: none; }
 .fiche-status .pill { width: 10px; height: 10px; border-radius: 50%; background: var(--ink-3); flex: none; }
 .fiche-status.checking .pill { animation: pulse 1s infinite ease-in-out; }
 .fiche-status.ok .pill { background: var(--ok); }
-.fiche-status.unknown .pill { background: var(--repere); }
+.fiche-status.unknown .pill { background: var(--ink-3); }
 .fiche p { margin: 6px 0 0; font-size: 14px; color: var(--ink-2); }
 @keyframes pulse { 50% { opacity: .3; } }
 
@@ -173,6 +180,7 @@ svg .fill { fill: currentColor; stroke: none; }
 .viewer-msg { color: #e5e5e7; text-align: center; padding: 48px 16px; }
 .viewer-msg a { color: #fff; }
 @keyframes fade { from { opacity: 0; } }
+.fx-snow { position: fixed; inset: 0; z-index: 7; width: 100%; height: 100%; pointer-events: none; }
 
 .help { font-size: 14px; color: var(--ink-2); }
 .help ol { padding-left: 20px; margin: 8px 0; }

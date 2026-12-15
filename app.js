@@ -1,4 +1,5 @@
 import * as maplibregl from 'https://unpkg.com/maplibre-gl@6.22.0/dist/maplibre-gl.mjs';
+import { applyTheme } from './festif.js';
 
 /* ================= Configuration ================= */
 
@@ -161,7 +162,7 @@ map.on('load', () => {
     },
   });
   // Les repères sont dessinés en triangle pour les distinguer des stations d'un coup d'œil.
-  map.addImage('tri', triangle('#f2b705'), { pixelRatio: 2 });
+  map.addImage('tri', triangle('#ffffff'), { pixelRatio: 2 });
   map.addLayer({
     id: 'reperes', type: 'symbol', source: 'pts', minzoom: MIN_POINTS_ZOOM, filter: ['==', ['get', 't'], 'R'],
     layout: {
@@ -170,7 +171,7 @@ map.on('load', () => {
     },
   });
   map.addLayer({ id: 'sel-halo', type: 'circle', source: 'sel', paint: { 'circle-radius': 22, 'circle-color': '#052e2e', 'circle-opacity': 0.18 } });
-  map.addLayer({ id: 'sel', type: 'circle', source: 'sel', paint: { 'circle-radius': 9, 'circle-color': ['match', ['get', 't'], 'R', '#f2b705', '#052e2e'], 'circle-stroke-width': 3.5, 'circle-stroke-color': '#fff' } });
+  map.addLayer({ id: 'sel', type: 'circle', source: 'sel', paint: { 'circle-radius': 9, 'circle-color': ['match', ['get', 't'], 'R', '#ffffff', '#052e2e'], 'circle-stroke-width': 3.5, 'circle-stroke-color': ['match', ['get', 't'], 'R', '#1a1a1d', '#ffffff'] } });
 
   for (const id of ['stations', 'reperes']) {
     map.on('mouseenter', id, (e) => {
@@ -199,6 +200,8 @@ map.on('load', () => {
     select(best.properties.i, { fly: false });
   });
 
+  try { applyTheme(map, { minzoom: MIN_POINTS_ZOOM, toast }); } catch (err) { console.warn('Thème du jour ignoré', err); }
+
   map.on('zoom', zoomHint);
   zoomHint();
   init();
@@ -213,7 +216,7 @@ function triangle(color) {
   c.width = c.height = size;
   const g = c.getContext('2d');
   g.beginPath(); g.moveTo(size / 2, 4); g.lineTo(size - 4, size - 6); g.lineTo(4, size - 6); g.closePath();
-  g.fillStyle = color; g.strokeStyle = '#1a1a1d'; g.lineWidth = 3.5; g.lineJoin = 'round';
+  g.fillStyle = color; g.strokeStyle = '#1a1a1d'; g.lineWidth = 4.5; g.lineJoin = 'round';
   g.fill(); g.stroke();
   return g.getImageData(0, 0, size, size);
 }
@@ -228,7 +231,7 @@ function pushPoints() {
 }
 
 function applyFilters() {
-  map.setLayoutProperty('stations', 'visibility', state.visible.S ? 'visible' : 'none');
+  for (const id of ['stations', 'stations-fx']) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', state.visible.S ? 'visible' : 'none');
   map.setLayoutProperty('reperes', 'visibility', state.visible.R ? 'visible' : 'none');
 }
 
@@ -302,10 +305,10 @@ function mapPadding() {
 
 const ICON_COPY = '<svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
 
-function field(label, value, { raw, unit, full, text } = {}) {
+function field(label, value, { raw, unit, full, text, cls } = {}) {
   const tag = raw != null ? 'button' : 'div';
   const attrs = raw != null ? ` data-copy="${esc(raw)}" data-what="${esc(label)}" aria-label="${esc(label)} ${esc(value)} : appuyer pour copier"` : '';
-  return `<${tag} class="field${full ? ' full' : ''}${raw != null ? ' copyable' : ''}"${attrs}><span class="lbl">${esc(label)}</span><span class="val${text ? ' text' : ''}">${esc(value)}${unit ? `<small>${unit}</small>` : ''}</span>${raw != null ? `<span class="cp">${ICON_COPY}</span>` : ''}</${tag}>`;
+  return `<${tag} class="field${cls ? ' ' + cls : ''}${full ? ' full' : ''}${raw != null ? ' copyable' : ''}"${attrs}><span class="lbl">${esc(label)}</span><span class="val${text ? ' text' : ''}">${esc(value)}${unit ? `<small>${unit}</small>` : ''}</span>${raw != null ? `<span class="cp">${ICON_COPY}</span>` : ''}</${tag}>`;
 }
 
 function renderDetail(p) {
@@ -318,9 +321,13 @@ function renderDetail(p) {
       <button class="close" data-act="close" aria-label="Fermer la fiche"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
     <div class="rows">
+      ${p.t === 'R' ? `
+      ${field('Altitude', fmtCoord(p.z), { raw: raw(p.z), unit: ' m', cls: 'hero' })}
+      ${field('X CC48', fmtCoord(p.x), { raw: raw(p.x), unit: ' m', cls: 'minor' })}
+      ${field('Y CC48', fmtCoord(p.y), { raw: raw(p.y), unit: ' m', cls: 'minor' })}` : `
       ${field('X CC48', fmtCoord(p.x), { raw: raw(p.x), unit: ' m' })}
       ${field('Y CC48', fmtCoord(p.y), { raw: raw(p.y), unit: ' m' })}
-      ${field('Altitude', fmtCoord(p.z), { raw: raw(p.z), unit: ' m', full: true })}
+      ${field('Altitude', fmtCoord(p.z), { raw: raw(p.z), unit: ' m' })}`}
       ${p.adr ? field('Adresse', p.adr, { full: true, text: true }) : ''}
       ${p.sup ? field('Support / complément', p.sup, { full: true, text: true }) : ''}
     </div>
