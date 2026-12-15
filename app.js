@@ -173,10 +173,6 @@ map.on('load', () => {
   map.addLayer({ id: 'sel', type: 'circle', source: 'sel', paint: { 'circle-radius': 9, 'circle-color': ['match', ['get', 't'], 'R', '#ea580c', '#2563eb'], 'circle-stroke-width': 3.5, 'circle-stroke-color': '#fff' } });
 
   for (const id of ['stations', 'reperes']) {
-    map.on('click', id, (e) => {
-      const f = e.features[0];
-      select(f.properties.i, { fly: false });
-    });
     map.on('mouseenter', id, (e) => {
       map.getCanvas().style.cursor = 'pointer';
       if (!canHover) return;
@@ -185,6 +181,23 @@ map.on('load', () => {
     });
     map.on('mouseleave', id, () => { map.getCanvas().style.cursor = ''; hoverPopup.remove(); });
   }
+
+  // Zone de clic élargie autour de chaque point (plus large au doigt qu'à la souris) ;
+  // si plusieurs points sont dans la zone, on prend le plus proche du doigt.
+  map.on('click', (e) => {
+    const tol = canHover ? 10 : 22;
+    const { x, y } = e.point;
+    const layers = ['stations', 'reperes'].filter((l) => map.getLayoutProperty(l, 'visibility') !== 'none');
+    const hits = map.queryRenderedFeatures([[x - tol, y - tol], [x + tol, y + tol]], { layers });
+    if (!hits.length) return;
+    let best = null, bestD = Infinity;
+    for (const f of hits) {
+      const p = map.project(f.geometry.coordinates);
+      const d = (p.x - x) ** 2 + (p.y - y) ** 2;
+      if (d < bestD) { bestD = d; best = f; }
+    }
+    select(best.properties.i, { fly: false });
+  });
 
   map.on('zoom', zoomHint);
   zoomHint();
@@ -663,7 +676,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#vie
     if (!drag.moved) {
       if (Math.abs(dy) < 6) return;
       drag.moved = true;
-      panel.setPointerCapture(e.pointerId);
+      try { panel.setPointerCapture(e.pointerId); } catch { /* pointeur déjà relâché */ }
       panel.classList.add('dragging');
       if (document.activeElement?.id === 'q') document.activeElement.blur();
     }
