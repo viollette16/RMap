@@ -287,9 +287,14 @@ function select(idx, { fly = true } = {}) {
   if (!state.visible[p.t]) { state.visible[p.t] = true; $(p.t === 'S' ? '#f-s' : '#f-r').checked = true; applyFilters(); }
   state.selected = p;
   map.getSource('sel').setData({ type: 'Feature', geometry: { type: 'Point', coordinates: [p.lon, p.lat] }, properties: { t: p.t } });
-  if (fly) map.flyTo({ center: [p.lon, p.lat], zoom: Math.max(map.getZoom(), 18), speed: 1.6, padding: mapPadding() });
   history.replaceState(null, '', `#${p.t}${p.n}`);
   renderDetail(p);
+  // Le panneau a pris sa hauteur : on centre le point dans la partie de carte restée visible.
+  if (fly) map.flyTo({ center: [p.lon, p.lat], zoom: Math.max(map.getZoom(), 18), speed: 1.6, padding: mapPadding() });
+  else if (isMobile()) {
+    const y = map.project([p.lon, p.lat]).y, pad = mapPadding();
+    if (y > window.innerHeight - pad.bottom - 24) map.easeTo({ center: [p.lon, p.lat], padding: pad, duration: 350 });
+  }
 }
 
 function deselect() {
@@ -299,7 +304,12 @@ function deselect() {
 }
 
 function mapPadding() {
-  if (window.matchMedia('(max-width: 760px)').matches) return { bottom: window.innerHeight * 0.5, top: 60, left: 20, right: 60 };
+  if (window.matchMedia('(max-width: 760px)').matches) {
+    // Hauteur visible du panneau dans son état cible (pas celle, transitoire, de l'animation).
+    const panel = $('#panel');
+    const visible = panel.offsetHeight - (sheetOffsets()[panel.dataset.state] ?? 0);
+    return { bottom: Math.min(Math.max(visible, 120), window.innerHeight - 160), top: 60, left: 20, right: 60 };
+  }
   return { left: 420, top: 40, right: 70, bottom: 40 };
 }
 
@@ -552,7 +562,7 @@ function show(view, html) {
   if (html != null) $(`#${view}`).innerHTML = html;
   $('#content').scrollTop = 0;
   $('#panel').dataset.view = view;
-  if (view === 'detail') setSheet('half');
+  if (view === 'detail') setSheet('fit');
   else if (view === 'home') setSheet('peek');
   else applySheet();
   if (view !== 'detail') deselect();
@@ -561,14 +571,18 @@ function show(view, html) {
 const isMobile = () => window.matchMedia('(max-width: 760px)').matches;
 // Positions de la feuille du bas, en px depuis son état déplié. Elles dépendent de la vue :
 // recherche → réduite ou ouverte jusqu'aux crédits ; résultats et fiche → réduite, moitié, plein écran.
-const SHEET_STATES = { home: ['min', 'peek'], results: ['min', 'half', 'full'], detail: ['min', 'half', 'full'] };
+const SHEET_STATES = { home: ['min', 'peek'], results: ['min', 'half', 'full'], detail: ['min', 'fit', 'full'] };
 function sheetOffsets() {
   const panel = $('#panel'), top = panel.getBoundingClientRect().top, h = panel.offsetHeight;
   const below = (sel, pad) => { const e = $(sel); return e ? e.getBoundingClientRect().bottom - top + pad : h; };
   const safe = parseFloat(getComputedStyle(panel).paddingBottom) || 0;
   const minH = below('.search', 12) + safe;
   const peekH = Math.min(h, below('#home', 18) + safe);
-  return { min: Math.max(0, h - minH), peek: Math.max(0, h - peekH), half: Math.round(window.innerHeight * 0.40), full: 0 };
+  // « fit » : la fiche entière, boutons compris, en laissant toujours le haut de la carte visible.
+  const fitH = below('#detail', 8) + safe;
+  const maxH = window.innerHeight * 0.72;
+  const fit = Math.max(0, h - Math.min(fitH, maxH, h));
+  return { min: Math.max(0, h - minH), peek: Math.max(0, h - peekH), half: Math.round(window.innerHeight * 0.40), fit, full: 0 };
 }
 function allowedSheet() { return SHEET_STATES[state.view] || SHEET_STATES.home; }
 function applySheet() {
@@ -743,3 +757,9 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
 
 // position initiale de la feuille du bas, sans attendre la carte
 requestAnimationFrame(applySheet);
+
+// La fiche grandit quand la vérification du PDF ajoute ses boutons : on réajuste la hauteur.
+new ResizeObserver(() => {
+  const panel = $('#panel');
+  if (state.view === 'detail' && panel.dataset.state === 'fit' && !panel.classList.contains('dragging')) applySheet();
+}).observe($('#detail'));

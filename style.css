@@ -210,7 +210,12 @@ svg .fill { fill: currentColor; stroke: none; }
   .panel:not([data-view="home"]) .brand { display: none; }
   .panel[data-view="detail"] .search, .panel[data-view="detail"] .filters { display: none; }
   .panel[data-view="detail"] .content { border-top: 0; }
-  #detail { padding-top: 4px; }
+  #detail { padding-top: 4px; padding-bottom: 12px; }
+  .card-head { margin-bottom: 4px; }
+  .card-head h2 { font-size: 38px; }
+  .field { min-height: 50px; }
+  .field.minor { min-height: 40px; }
+  .fiche { margin-top: 14px; padding: 14px; }
   .map-tools { top: max(12px, env(safe-area-inset-top)); right: 12px; }
   .toast { bottom: calc(240px + env(safe-area-inset-bottom)); }
 }
