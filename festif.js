@@ -2,79 +2,86 @@
 // leur zone de clic et leur distinction station / repère (rond ou carré contre triangle).
 // Aperçu à toute date : ?fete=paques | noel | halloween | juillet
 
-const SIZE = 48;
+// Gabarits : les icônes de station remplissent toute leur image, dont la taille affichée suit
+// exactement le diamètre du rond normal ; celles des repères reprennent le triangle normal à l'identique.
+const S_SIZE = 48;   // image des stations
+const R_SIZE = 44;   // image des repères (même gabarit que triangle() dans app.js)
 
-function canvas(draw) {
+function canvas(size, draw) {
   const c = document.createElement('canvas');
-  c.width = c.height = SIZE;
+  c.width = c.height = size;
   const g = c.getContext('2d');
   g.lineJoin = 'round'; g.lineCap = 'round';
-  draw(g, SIZE);
-  return g.getImageData(0, 0, SIZE, SIZE);
+  draw(g, size);
+  return g.getImageData(0, 0, size, size);
 }
 
 const INK = '#1a1a1d';
 
+// Triangle du repère normal : mêmes sommets que dans app.js.
+function triPath(g, s) { g.beginPath(); g.moveTo(s / 2, 4); g.lineTo(s - 4, s - 6); g.lineTo(4, s - 6); g.closePath(); }
+
 function egg(fill, band) {
-  return canvas((g, s) => {
-    const cx = s / 2, cy = s / 2 + 2;
-    const path = () => { g.beginPath(); g.ellipse(cx, cy, 13, 17, 0, 0, Math.PI * 2); };
+  return canvas(S_SIZE, (g, s) => {
+    const cx = s / 2, cy = s / 2 + 1;
+    const path = () => { g.beginPath(); g.ellipse(cx, cy, 17, 21.5, 0, 0, Math.PI * 2); };
     path(); g.fillStyle = fill; g.fill();
     g.save(); path(); g.clip();
-    g.strokeStyle = band; g.lineWidth = 3.2; g.beginPath();
-    for (let x = 0; x <= s; x += 6) g.lineTo(x, cy + (x / 6 % 2 ? -3 : 3));
+    g.strokeStyle = band; g.lineWidth = 4; g.beginPath();
+    for (let x = 0; x <= s; x += 7) g.lineTo(x, cy + (x / 7 % 2 ? -4 : 4));
     g.stroke();
     g.fillStyle = band;
-    for (const [x, y] of [[cx - 5, cy - 9], [cx + 5, cy - 7], [cx, cy + 9]]) { g.beginPath(); g.arc(x, y, 2, 0, 7); g.fill(); }
+    for (const [x, y] of [[cx - 6, cy - 11], [cx + 6, cy - 9], [cx, cy + 12]]) { g.beginPath(); g.arc(x, y, 2.6, 0, 7); g.fill(); }
     g.restore();
     path(); g.strokeStyle = INK; g.lineWidth = 3; g.stroke();
   });
 }
 
 function gift(fill, ribbon) {
-  return canvas((g, s) => {
-    const x = 9, y = 15, w = s - 18, h = s - 22;
+  return canvas(S_SIZE, (g, s) => {
+    const x = 4, y = 14, w = s - 8, h = s - 16;
     g.fillStyle = fill; g.fillRect(x, y, w, h);
-    g.fillStyle = ribbon; g.fillRect(s / 2 - 3, y, 6, h); g.fillRect(x, y + h / 2 - 3, w, 6);
+    g.fillStyle = ribbon; g.fillRect(s / 2 - 3.5, y, 7, h); g.fillRect(x, y + h / 2 - 3.5, w, 7);
     g.strokeStyle = INK; g.lineWidth = 3; g.strokeRect(x, y, w, h);
-    g.strokeStyle = ribbon; g.lineWidth = 3.5;
-    g.beginPath(); g.ellipse(s / 2 - 6, y - 5, 6, 4, -0.5, 0, 7); g.stroke();
-    g.beginPath(); g.ellipse(s / 2 + 6, y - 5, 6, 4, 0.5, 0, 7); g.stroke();
-  });
-}
-
-function tree() {
-  return canvas((g, s) => {
-    g.beginPath(); g.moveTo(s / 2, 7); g.lineTo(s - 6, s - 9); g.lineTo(6, s - 9); g.closePath();
-    g.fillStyle = '#1f7a4d'; g.fill(); g.strokeStyle = INK; g.lineWidth = 3; g.stroke();
-    g.fillStyle = '#f2b705';
-    for (const [x, y] of [[s / 2 - 6, s - 16], [s / 2 + 7, s - 19], [s / 2, s - 27]]) { g.beginPath(); g.arc(x, y, 2.6, 0, 7); g.fill(); }
+    g.strokeStyle = ribbon; g.lineWidth = 4;
+    g.beginPath(); g.ellipse(s / 2 - 7, y - 5.5, 6.5, 4, -0.5, 0, 7); g.stroke();
+    g.beginPath(); g.ellipse(s / 2 + 7, y - 5.5, 6.5, 4, 0.5, 0, 7); g.stroke();
   });
 }
 
 function pumpkin() {
-  return canvas((g, s) => {
-    const cy = s / 2 + 3;
+  return canvas(S_SIZE, (g, s) => {
+    const cy = s / 2 + 4;
     g.fillStyle = '#e8741a'; g.strokeStyle = INK; g.lineWidth = 3;
-    g.beginPath(); g.ellipse(s / 2, cy, 17, 14, 0, 0, 7); g.fill(); g.stroke();
-    g.lineWidth = 2; g.beginPath(); g.ellipse(s / 2, cy, 6, 14, 0, 0, 7); g.stroke();
-    g.strokeStyle = '#2e6b2e'; g.lineWidth = 4; g.beginPath(); g.moveTo(s / 2, cy - 13); g.lineTo(s / 2 + 3, cy - 20); g.stroke();
-  });
-}
-
-function ghostTri() {
-  return canvas((g, s) => {
-    g.beginPath(); g.moveTo(s / 2, 6); g.lineTo(s - 6, s - 8); g.lineTo(6, s - 8); g.closePath();
-    g.fillStyle = '#7d3cbf'; g.fill(); g.strokeStyle = INK; g.lineWidth = 3; g.stroke();
-    g.fillStyle = '#ffffff';
-    for (const x of [s / 2 - 4, s / 2 + 4]) { g.beginPath(); g.arc(x, s - 20, 2.2, 0, 7); g.fill(); }
+    g.beginPath(); g.ellipse(s / 2, cy, 21.5, 18, 0, 0, 7); g.fill(); g.stroke();
+    g.lineWidth = 2.5; g.beginPath(); g.ellipse(s / 2, cy, 8, 18, 0, 0, 7); g.stroke();
+    g.strokeStyle = '#2e6b2e'; g.lineWidth = 4.5; g.beginPath(); g.moveTo(s / 2, cy - 17); g.lineTo(s / 2 + 4, cy - 24); g.stroke();
   });
 }
 
 function dot(fill) {
-  return canvas((g, s) => {
-    g.beginPath(); g.arc(s / 2, s / 2, 13, 0, 7);
+  // Même rond que la station normale : disque plein, liseré fin.
+  return canvas(S_SIZE, (g, s) => {
+    g.beginPath(); g.arc(s / 2, s / 2, s / 2 - 2.5, 0, 7);
     g.fillStyle = fill; g.fill(); g.strokeStyle = fill === '#ffffff' ? INK : '#ffffff'; g.lineWidth = 3; g.stroke();
+  });
+}
+
+function tree() {
+  return canvas(R_SIZE, (g, s) => {
+    triPath(g, s);
+    g.fillStyle = '#1f7a4d'; g.fill(); g.strokeStyle = INK; g.lineWidth = 4.5; g.stroke();
+    g.fillStyle = '#f2b705';
+    for (const [x, y] of [[s / 2 - 7, s - 13], [s / 2 + 7, s - 15], [s / 2, s - 24]]) { g.beginPath(); g.arc(x, y, 2.6, 0, 7); g.fill(); }
+  });
+}
+
+function ghostTri() {
+  return canvas(R_SIZE, (g, s) => {
+    triPath(g, s);
+    g.fillStyle = '#7d3cbf'; g.fill(); g.strokeStyle = INK; g.lineWidth = 4.5; g.stroke();
+    g.fillStyle = '#ffffff';
+    for (const x of [s / 2 - 4.5, s / 2 + 4.5]) { g.beginPath(); g.arc(x, s - 17, 2.6, 0, 7); g.fill(); }
   });
 }
 
@@ -116,7 +123,10 @@ export function applyTheme(map, { minzoom, toast }) {
   const name = currentTheme();
   if (!name) return null;
   const t = THEMES[name];
-  const size = ['interpolate', ['linear'], ['zoom'], minzoom, 0.5, 16, 0.72, 19, 0.9];
+  // Diamètre affiché du rond normal (2 × rayon + liseré, voir radius(8) dans app.js),
+  // divisé par la taille de l'image (48 px à pixelRatio 2 = 24 px).
+  const d = (r, stroke) => (2 * r + 2 * stroke) / (S_SIZE / 2);
+  const size = ['interpolate', ['linear'], ['zoom'], minzoom, d(8 * 0.45, 1), 16, d(8 * 0.7, 1.5), 19, d(8 * 0.9, 1.5)];
 
   t.stations.forEach((img, k) => map.addImage(`fx-s${k}`, img, { pixelRatio: 2 }));
   const pick = t.stations.length > 1

@@ -1,5 +1,5 @@
 // Service worker : l'appli s'ouvre hors connexion, et les tuiles déjà vues restent disponibles sur le terrain.
-const SHELL = 'sigmap-shell-v6';
+const SHELL = 'sigmap-shell-v7';
 const TILES = 'sigmap-tiles-v1';
 const MAX_TILES = 3000;
 const SHELL_FILES = [
