@@ -576,7 +576,8 @@ function sheetOffsets() {
   const panel = $('#panel'), top = panel.getBoundingClientRect().top, h = panel.offsetHeight;
   const below = (sel, pad) => { const e = $(sel); return e ? e.getBoundingClientRect().bottom - top + pad : h; };
   const safe = parseFloat(getComputedStyle(panel).paddingBottom) || 0;
-  const minH = below('.search', 12) + safe;
+  // Niveau le plus bas : la barre de recherche (ou l'en-tête de la fiche), jamais rien.
+  const minH = below(state.view === 'detail' ? '#detail .card-head' : '.search', 12) + safe;
   const peekH = Math.min(h, below('#home', 18) + safe);
   // « fit » : la fiche entière, boutons compris, en laissant toujours le haut de la carte visible.
   const fitH = below('#detail', 8) + safe;
@@ -745,7 +746,14 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#vie
   // un glissé ne doit pas déclencher de clic (filtre, résultat…)
   panel.addEventListener('click', (e) => { if (justDragged) { e.stopPropagation(); e.preventDefault(); } }, true);
 })();
-map.on('dragstart', () => { if (isMobile() && $('#panel').dataset.state === 'full') setSheet('half'); });
+// Dès qu'on manipule la carte, le panneau se range : la barre de recherche seule (ou l'en-tête de la fiche).
+map.on('movestart', (e) => {
+  if (!e.originalEvent || !isMobile()) return;
+  const panel = $('#panel');
+  if (panel.classList.contains('dragging')) return;
+  if (state.view === 'detail') { if (panel.dataset.state === 'full') setSheet('fit'); }
+  else if (panel.dataset.state !== 'min') setSheet('min');
+});
 map.on('load', () => setTimeout(applySheet, 0));
 
 window.addEventListener('hashchange', openFromHash);

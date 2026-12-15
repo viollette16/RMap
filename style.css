@@ -208,6 +208,7 @@ svg .fill { fill: currentColor; stroke: none; }
   .zoom-group { display: none; }
   /* La marque n'apparaît qu'à l'accueil ; sur une fiche, recherche et filtres laissent la place aux informations. */
   .panel:not([data-view="home"]) .brand { display: none; }
+  .panel[data-state="min"] .brand { display: none; }
   .panel[data-view="detail"] .search, .panel[data-view="detail"] .filters { display: none; }
   .panel[data-view="detail"] .content { border-top: 0; }
   #detail { padding-top: 4px; padding-bottom: 12px; }
