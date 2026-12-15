@@ -12,6 +12,7 @@ const IGN_FICHES = 'https://geodesie.ign.fr/fiches/';
 const TMS = 'https://public.sig.rennesmetropole.fr/geowebcache/service/tms/1.0.0/';
 const MAX_AGE = 24 * 3600 * 1000;           // actualisation des données au plus une fois par jour
 const PDFJS = 'https://unpkg.com/pdfjs-dist@6.5.438/build/';
+const MIN_POINTS_ZOOM = 14;              // en dessous, les points ne sont pas affichés (carte illisible)
 const DB_NAME = 'sigmap', DB_STORE = 'data', DB_KEY = 'points-v1';
 
 const LABEL = { S: 'Station du canevas', R: 'Repère de nivellement' };
@@ -146,25 +147,26 @@ map.on('load', () => {
   map.addSource('sel', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
   map.addSource('me', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
 
-  const radius = (base) => ['interpolate', ['linear'], ['zoom'], 10, base * 0.2, 13, base * 0.35, 15, base * 0.7, 18, base * 1.2];
+  const radius = (base) => ['interpolate', ['linear'], ['zoom'], MIN_POINTS_ZOOM, base * 0.45, 16, base * 0.7, 19, base * 0.9];
 
   map.addLayer({ id: 'me-halo', type: 'circle', source: 'me', paint: { 'circle-radius': 22, 'circle-color': '#2563eb', 'circle-opacity': 0.15 } });
   map.addLayer({ id: 'me', type: 'circle', source: 'me', paint: { 'circle-radius': 7, 'circle-color': '#2563eb', 'circle-stroke-width': 3, 'circle-stroke-color': '#fff' } });
 
   map.addLayer({
-    id: 'stations', type: 'circle', source: 'pts', filter: ['==', ['get', 't'], 'S'],
+    id: 'stations', type: 'circle', source: 'pts', minzoom: MIN_POINTS_ZOOM, filter: ['==', ['get', 't'], 'S'],
     paint: {
       'circle-radius': radius(8), 'circle-color': '#2563eb',
-      'circle-stroke-color': '#fff', 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 10, 0, 13, 0.6, 15, 1.5, 18, 2],
+      'circle-stroke-color': '#fff', 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], MIN_POINTS_ZOOM, 1, 16, 1.5],
+      'circle-opacity': 0.9,
     },
   });
   // Les repères sont dessinés en triangle pour les distinguer des stations d'un coup d'œil.
   map.addImage('tri', triangle('#ea580c'), { pixelRatio: 2 });
   map.addLayer({
-    id: 'reperes', type: 'symbol', source: 'pts', filter: ['==', ['get', 't'], 'R'],
+    id: 'reperes', type: 'symbol', source: 'pts', minzoom: MIN_POINTS_ZOOM, filter: ['==', ['get', 't'], 'R'],
     layout: {
       'icon-image': 'tri', 'icon-allow-overlap': true, 'icon-ignore-placement': true,
-      'icon-size': ['interpolate', ['linear'], ['zoom'], 10, 0.2, 13, 0.3, 15, 0.6, 18, 0.95],
+      'icon-size': ['interpolate', ['linear'], ['zoom'], MIN_POINTS_ZOOM, 0.4, 16, 0.6, 19, 0.75],
     },
   });
   map.addLayer({ id: 'sel-halo', type: 'circle', source: 'sel', paint: { 'circle-radius': 22, 'circle-color': ['match', ['get', 't'], 'R', '#ea580c', '#2563eb'], 'circle-opacity': 0.22 } });
@@ -184,8 +186,14 @@ map.on('load', () => {
     map.on('mouseleave', id, () => { map.getCanvas().style.cursor = ''; hoverPopup.remove(); });
   }
 
+  map.on('zoom', zoomHint);
+  zoomHint();
   init();
 });
+
+function zoomHint() {
+  $('#zoom-hint').hidden = map.getZoom() >= MIN_POINTS_ZOOM;
+}
 
 function triangle(color) {
   const size = 44, c = document.createElement('canvas');
@@ -220,6 +228,7 @@ function setData(data) {
   const d = new Date(data.ts);
   $('#status').textContent = `Données du ${d.toLocaleDateString('fr-FR')} à ${d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} · ODbL Rennes Métropole`;
   $('#refresh').hidden = false;
+  applySheet();
   pushPoints();
   if (state.selected != null) {
     // l'ordre a pu changer après une actualisation : on retrouve le point par son type et son numéro
@@ -349,7 +358,7 @@ async function checkFiche(p) {
 }
 
 let pdfjs = null;
-let viewerDoc = null, viewerZoom = 1, viewerToken = 0;
+let viewerDoc = null, viewerTask = null, viewerZoom = 1, viewerToken = 0;
 
 async function loadPdfjs() {
   if (!pdfjs) {
@@ -371,7 +380,8 @@ async function openViewer(url, name) {
   viewerZoom = 1;
   try {
     const lib = await loadPdfjs();
-    const doc = await lib.getDocument({ url }).promise;
+    viewerTask = lib.getDocument({ url });
+    const doc = await viewerTask.promise;
     if (token !== viewerToken) return;
     viewerDoc = doc;
     await renderPages(token);
@@ -413,7 +423,8 @@ function zoomViewer(f) {
 function closeViewer(fromHistory = false) {
   if ($('#viewer').hidden) return;
   viewerToken++;
-  viewerDoc?.destroy();
+  try { viewerTask?.destroy(); } catch { /* rien à libérer */ }
+  viewerTask = null;
   viewerDoc = null;
   $('#viewer').hidden = true;
   $('#viewer-pages').replaceChildren();
@@ -482,6 +493,21 @@ function nearby() {
   show('results', `<div class="list-title"><span>Autour de moi</span><button data-act="home">Fermer</button></div>${list.map(([p, d]) => itemHtml(p, d)).join('')}`);
 }
 
+function showGeoHelp() {
+  const standalone = window.matchMedia('(display-mode: standalone)').matches;
+  show('results', `<div class="list-title"><span>Localisation refusée</span><button data-act="home">Fermer</button></div>
+    <div class="help">
+      <p>Le navigateur a bloqué l'accès à la position pour ce site. Il ne redemande pas tant que l'autorisation n'est pas remise :</p>
+      <ol>
+        <li><b>Android (Chrome)</b> : touchez l'icône à gauche de l'adresse (ou ⋮ › Infos sur le site${standalone ? ', depuis Chrome' : ''}) › Autorisations › <b>Position › Autoriser</b>.</li>
+        <li><b>iPhone (Safari)</b> : Réglages › Confidentialité et sécurité › Service de localisation › <b>Sites web Safari › Lorsque l'app est active</b>, puis « aA » › Réglages du site web › Position › Autoriser.</li>
+        <li>Vérifiez aussi que la localisation du téléphone est activée et autorisée pour le navigateur.</li>
+      </ol>
+      <p>Puis rechargez la page.</p>
+    </div>`);
+  setSheet('full');
+}
+
 function locate(thenList) {
   if (!navigator.geolocation) { toast('Géolocalisation indisponible'); return; }
   $('#locate').classList.add('active');
@@ -493,8 +519,9 @@ function locate(thenList) {
     if (thenList) { nearby(); setSheet('half'); }
   }, (err) => {
     $('#locate').classList.remove('active');
-    toast(err.code === 1 ? 'Localisation refusée' : 'Position introuvable');
-  }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 });
+    if (err.code === 1) showGeoHelp();
+    else toast(err.code === 3 ? 'Position trop longue à obtenir, réessayez' : 'Position introuvable : le GPS du téléphone est-il activé ?');
+  }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 10000 });
 }
 
 /* ================= Panneau ================= */
@@ -506,11 +533,38 @@ function show(view, html) {
   $('#content').scrollTop = 0;
   $('#panel').dataset.view = view;
   if (view === 'detail') setSheet('half');
+  else if (view === 'home') setSheet('peek');
+  else applySheet();
   if (view !== 'detail') deselect();
 }
 
 const isMobile = () => window.matchMedia('(max-width: 760px)').matches;
-function setSheet(s) { if (isMobile()) $('#panel').dataset.state = s; }
+// Positions de la feuille du bas, en px depuis son état déplié. Elles dépendent de la vue :
+// recherche → réduite ou ouverte jusqu'aux crédits ; résultats et fiche → réduite, moitié, plein écran.
+const SHEET_STATES = { home: ['min', 'peek'], results: ['min', 'half', 'full'], detail: ['min', 'half', 'full'] };
+function sheetOffsets() {
+  const panel = $('#panel'), top = panel.getBoundingClientRect().top, h = panel.offsetHeight;
+  const below = (sel, pad) => { const e = $(sel); return e ? e.getBoundingClientRect().bottom - top + pad : h; };
+  const safe = parseFloat(getComputedStyle(panel).paddingBottom) || 0;
+  const minH = below('.search', 12) + safe;
+  const peekH = Math.min(h, below('#home', 18) + safe);
+  return { min: Math.max(0, h - minH), peek: Math.max(0, h - peekH), half: Math.round(window.innerHeight * 0.40), full: 0 };
+}
+function allowedSheet() { return SHEET_STATES[state.view] || SHEET_STATES.home; }
+function applySheet() {
+  const panel = $('#panel');
+  if (!isMobile()) { panel.style.transform = ''; return; }
+  const allowed = allowedSheet();
+  if (!allowed.includes(panel.dataset.state)) panel.dataset.state = allowed[allowed.length - 1 > 0 ? 1 : 0];
+  panel.style.transform = `translateY(${sheetOffsets()[panel.dataset.state]}px)`;
+}
+function setSheet(s) {
+  if (!isMobile()) return;
+  const allowed = allowedSheet();
+  $('#panel').dataset.state = allowed.includes(s) ? s : allowed[allowed.length - 1];
+  applySheet();
+}
+window.addEventListener('resize', applySheet);
 
 function openFromHash() {
   const m = /^#([SR])(\d+)$/i.exec(location.hash);
@@ -524,7 +578,7 @@ function openFromHash() {
 
 let searchTimer;
 $('#q').addEventListener('input', (e) => { clearTimeout(searchTimer); searchTimer = setTimeout(() => search(e.target.value), 120); });
-$('#q').addEventListener('focus', () => setSheet('full'));
+$('#q').addEventListener('focus', () => { if (state.view !== 'home') setSheet('full'); else if ($('#panel').dataset.state === 'min') setSheet('peek'); });
 $('#q').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') { const first = $('#results .item'); if (first) first.click(); }
   if (e.key === 'Escape') { e.target.value = ''; search(''); }
@@ -553,7 +607,7 @@ $('#content').addEventListener('click', (e) => {
   if (!act) return;
   if (act.dataset.act === 'view') openViewer(act.dataset.url, act.dataset.name);
   if (act.dataset.act === 'download') downloadFiche(act.dataset.url, act.dataset.name);
-  if (act.dataset.act === 'close') { if (state.lastList) state.lastList(); else { show('home'); setSheet('peek'); } }
+  if (act.dataset.act === 'close') { if (state.lastList) state.lastList(); else show('home'); }
   if (act.dataset.act === 'home') { state.lastList = null; $('#q').value = ''; search(''); }
 });
 
@@ -590,21 +644,72 @@ $('#viewer-dl').addEventListener('click', () => downloadFiche($('#viewer').datas
 window.addEventListener('popstate', () => closeViewer(true)); // bouton « retour » du téléphone
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#viewer').hidden) closeViewer(); });
 
-// Feuille du bas (mobile) : glisser ou toucher la poignée
+// Feuille du bas (mobile) : elle suit le doigt, puis se cale sur la position la plus proche (ou dans le sens du geste).
 (() => {
-  const panel = $('#panel'), handle = $('#handle');
-  const order = ['peek', 'half', 'full'];
-  let startY = null, moved = false;
-  handle.addEventListener('pointerdown', (e) => { startY = e.clientY; moved = false; handle.setPointerCapture(e.pointerId); });
-  handle.addEventListener('pointermove', (e) => { if (startY != null && Math.abs(e.clientY - startY) > 8) moved = true; });
-  handle.addEventListener('pointerup', (e) => {
-    const i = order.indexOf(panel.dataset.state);
-    if (!moved) panel.dataset.state = order[(i + 1) % order.length];
-    else panel.dataset.state = order[Math.max(0, Math.min(2, i + (e.clientY < startY ? 1 : -1)))];
-    startY = null;
+  const panel = $('#panel');
+  let drag = null, justDragged = false;
+
+  panel.addEventListener('pointerdown', (e) => {
+    if (!isMobile() || e.button > 0) return;
+    // zones de saisie : poignée, recherche (hors champ), filtres et en-tête de fiche ; le reste du contenu défile normalement
+    if (e.target.closest('input') || (e.target.closest('#content') && !e.target.closest('.card-head'))) return;
+    const start = sheetOffsets()[panel.dataset.state] ?? 0;
+    drag = { id: e.pointerId, y0: e.clientY, start, cur: start, moved: false, t: performance.now(), v: 0, lastY: e.clientY };
   });
+
+  panel.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dy = e.clientY - drag.y0;
+    if (!drag.moved) {
+      if (Math.abs(dy) < 6) return;
+      drag.moved = true;
+      panel.setPointerCapture(e.pointerId);
+      panel.classList.add('dragging');
+      if (document.activeElement?.id === 'q') document.activeElement.blur();
+    }
+    const now = performance.now();
+    drag.v = (e.clientY - drag.lastY) / Math.max(1, now - drag.t); // px/ms, positif vers le bas
+    drag.t = now; drag.lastY = e.clientY;
+    const o = sheetOffsets(), allowed = allowedSheet();
+    const lo = Math.min(...allowed.map((k) => o[k])), hi = Math.max(...allowed.map((k) => o[k]));
+    const raw = drag.start + dy;
+    // au-delà des butées, la feuille résiste (effet élastique)
+    drag.cur = raw < lo ? lo - (lo - raw) * 0.25 : raw > hi ? hi + (raw - hi) * 0.25 : raw;
+    panel.style.transform = `translateY(${drag.cur}px)`;
+  });
+
+  const end = (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const d = drag; drag = null;
+    if (!d.moved) {
+      if (e.target.closest('#handle')) {
+        const allowed = allowedSheet();
+        setSheet(allowed[(allowed.indexOf(panel.dataset.state) + 1) % allowed.length]);
+      }
+      return;
+    }
+    justDragged = true;
+    setTimeout(() => { justDragged = false; }, 50);
+    panel.classList.remove('dragging');
+    const o = sheetOffsets();
+    const allowed = allowedSheet().slice().sort((x, y) => o[x] - o[y]); // du plus haut au plus bas
+    let target;
+    if (Math.abs(d.v) > 0.5) {
+      // geste rapide : on va dans le sens du geste
+      target = d.v < 0 ? allowed.slice().reverse().find((k) => o[k] < d.cur - 10) ?? allowed[0]
+                       : allowed.find((k) => o[k] > d.cur + 10) ?? allowed[allowed.length - 1];
+    } else {
+      target = allowed.reduce((best, k) => (Math.abs(o[k] - d.cur) < Math.abs(o[best] - d.cur) ? k : best), allowed[0]);
+    }
+    setSheet(target);
+  };
+  panel.addEventListener('pointerup', end);
+  panel.addEventListener('pointercancel', end);
+  // un glissé ne doit pas déclencher de clic (filtre, résultat…)
+  panel.addEventListener('click', (e) => { if (justDragged) { e.stopPropagation(); e.preventDefault(); } }, true);
 })();
 map.on('dragstart', () => { if (isMobile() && $('#panel').dataset.state === 'full') setSheet('half'); });
+map.on('load', () => setTimeout(applySheet, 0));
 
 window.addEventListener('hashchange', openFromHash);
 

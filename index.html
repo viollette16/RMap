@@ -20,7 +20,7 @@
 <body>
   <div id="map" aria-label="Carte"></div>
 
-  <aside id="panel" class="panel" data-state="peek">
+  <aside id="panel" class="panel" data-state="peek" data-view="home">
     <button id="handle" class="handle" aria-label="Agrandir ou réduire le panneau"><span></span></button>
 
     <header class="brand">
@@ -51,16 +51,17 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/></svg>
           Points autour de moi
         </button>
-        <p class="hint">Touchez un point sur la carte, ou cherchez son numéro (indice). Les données sont gardées sur l'appareil et restent consultables hors connexion.</p>
+        <p class="credits">
+          Sources : <a href="https://data.rennesmetropole.fr/explore/dataset/stations-du-canevas-geodesique-de-rennes-metropole/" target="_blank" rel="noopener">stations</a>
+          et <a href="https://data.rennesmetropole.fr/explore/dataset/reperes-de-nivellement-du-canevas-geodesique-de-rennes-metropole/" target="_blank" rel="noopener">repères de nivellement</a>
+          du canevas géodésique, plan de ville et orthophotographie 2025 © Rennes Métropole, licence ODbL.<br>
+          <span id="status">Chargement des données…</span> <button id="refresh" class="link-btn" hidden>Actualiser</button>
+        </p>
       </section>
       <section id="results" hidden></section>
       <section id="detail" hidden></section>
     </div>
 
-    <footer class="panel-foot">
-      <span id="status">Chargement des données…</span>
-      <button id="refresh" class="link-btn" hidden>Actualiser</button>
-    </footer>
   </aside>
 
   <div class="map-tools">
@@ -107,6 +108,8 @@
     </header>
     <div id="viewer-pages" class="viewer-pages"></div>
   </div>
+
+  <div id="zoom-hint" class="zoom-hint" hidden>Zoomez pour afficher les points</div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 </body>

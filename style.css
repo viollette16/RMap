@@ -139,8 +139,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .fiche .actions { margin-top: 12px; }
 @keyframes pulse { 50% { opacity: .3; } }
 
-.panel-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 18px; font-size: 12px; color: var(--ink-2); border-top: 1px solid var(--line); }
-.link-btn { border: 0; background: none; color: var(--accent); font-weight: 600; font-size: 12px; padding: 0; }
+.credits { margin: 14px 4px 0; font-size: 11.5px; line-height: 1.5; color: var(--ink-3); }
+.credits a { color: var(--ink-2); }
+.credits #status { color: var(--ink-2); }
+.link-btn { border: 0; background: none; color: var(--accent); font-weight: 600; font-size: 11.5px; padding: 0; }
 
 /* ---------- Outils carte ---------- */
 .map-tools { position: fixed; z-index: 9; top: 16px; right: 16px; display: flex; flex-direction: column; gap: 10px; align-items: flex-end; }
@@ -183,6 +185,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .viewer-msg a { color: #93c5fd; }
 @keyframes fade { from { opacity: 0; } }
 
+.help { font-size: 14px; color: var(--ink-2); padding: 0 4px; }
+.help ol { padding-left: 20px; margin: 8px 0; }
+.help li { margin-bottom: 8px; }
+.help b { color: var(--ink); }
+.zoom-hint { position: fixed; z-index: 8; left: 50%; top: 16px; transform: translateX(-50%); padding: 8px 14px; border-radius: 999px;
+  background: rgba(15, 23, 42, .82); color: #fff; font-size: 13px; font-weight: 600; pointer-events: none; white-space: nowrap; }
+@media (min-width: 761px) { .zoom-hint { left: calc(50% + 200px); } }
 .toast { position: fixed; z-index: 60; left: 50%; bottom: 28px; transform: translate(-50%, 20px); padding: 10px 16px; border-radius: 12px;
   background: var(--ink); color: #fff; font-size: 14px; font-weight: 500; opacity: 0; pointer-events: none; transition: all .2s; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
@@ -190,13 +199,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* ---------- Mobile : panneau en feuille du bas ---------- */
 @media (max-width: 760px) {
   .panel { top: auto; left: 0; right: 0; bottom: 0; width: auto; border-radius: 22px 22px 0 0; border-bottom: 0;
-    height: 88dvh; transform: translateY(calc(88dvh - 196px - env(safe-area-inset-bottom))); transition: transform .28s cubic-bezier(.2, .8, .2, 1);
+    height: 88dvh; transform: translateY(calc(88dvh - 200px)); transition: transform .28s cubic-bezier(.2, .8, .2, 1);
     padding-bottom: env(safe-area-inset-bottom); }
-  .panel[data-state="half"] { transform: translateY(40dvh); }
-  .panel[data-state="full"] { transform: translateY(0); }
-  .handle { display: grid; place-items: center; width: 100%; height: 24px; border: 0; background: none; padding: 0; flex: none; touch-action: none; }
+  .panel.dragging { transition: none; }
+  .panel > .handle, .panel > .search, .panel > .filters, .card-head { touch-action: none; }
+  .handle { display: grid; place-items: center; width: 100%; height: 28px; border: 0; background: none; padding: 0; flex: none; touch-action: none; }
   .handle span { width: 42px; height: 5px; border-radius: 3px; background: rgba(15, 23, 42, .2); }
-  .brand, .panel-foot, .zoom-group, .long { display: none; }
+  .brand, .zoom-group, .long { display: none; }
   .search { margin: 0 14px 10px; }
   .search input { font-size: 16px; } /* 16 px évite le zoom automatique d'iOS */
   .content { padding: 12px 14px 20px; }
